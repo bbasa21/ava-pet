@@ -101,8 +101,6 @@ jobs:
             -e P4A_RELEASE_KEYSTORE_PASSWD \
             -e P4A_RELEASE_KEYALIAS \
             -e P4A_RELEASE_KEYALIAS_PASSWD \
-            -e HOST_UID="$(id -u)" \
-            -e HOST_GID="$(id -g)" \
             --entrypoint /bin/bash \
             ghcr.io/kivy/buildozer:latest -lc '
               set -euxo pipefail
@@ -145,18 +143,20 @@ jobs:
               fi
               echo "AIDL executable is present and responds as expected (exit code 1 without input)."
 
-              # Recreate the official image entrypoint's unprivileged user
-              # using the runner UID/GID, without relying on a container path stat.
-              if ! getent group "$HOST_GID" >/dev/null 2>&1; then
-                groupadd --gid "$HOST_GID" hostgroup
+              # Buildozer refuses root execution. Create a stable unprivileged
+              # build account and grant it access to the mounted workspace/cache.
+              BUILD_UID=1000
+              BUILD_GID=1000
+              if ! getent group "$BUILD_GID" >/dev/null 2>&1; then
+                groupadd --gid "$BUILD_GID" ava-build
               fi
-              if getent passwd "$HOST_UID" >/dev/null 2>&1; then
-                USER_NAME="$(getent passwd "$HOST_UID" | cut -d: -f1)"
+              if getent passwd "$BUILD_UID" >/dev/null 2>&1; then
+                USER_NAME="$(getent passwd "$BUILD_UID" | cut -d: -f1)"
               else
-                USER_NAME=user
-                useradd --uid "$HOST_UID" --gid "$HOST_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
+                USER_NAME=ava-build
+                useradd --uid "$BUILD_UID" --gid "$BUILD_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
               fi
-              chown --recursive "$HOST_UID:$HOST_GID" /home/user
+              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user /workspace
 
               sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- /home/user/.venv/bin/buildozer -v android release
             '
