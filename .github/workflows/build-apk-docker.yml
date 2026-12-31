@@ -105,9 +105,10 @@ jobs:
               # legacy tools/bin/sdkmanager path, so provide a compatibility
               # symlink to the current command-line tools package.
               SDK_ROOT=/home/user/.buildozer/android/platform/android-sdk
-              TOOLS_ZIP=/tmp/commandlinetools-linux-11076708_latest.zip
+              TOOLS_ZIP=/tmp/commandlinetools-linux-15859902_latest.zip
               mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools/bin"
-              curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$TOOLS_ZIP"
+              curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip -o "$TOOLS_ZIP"
+              echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $TOOLS_ZIP" | sha256sum -c -
               mkdir -p /tmp/android-sdk-tools
               unzip -q "$TOOLS_ZIP" -d /tmp/android-sdk-tools
               rm -rf "$SDK_ROOT/cmdline-tools/latest"
@@ -209,3 +210,4 @@ jobs:
             .buildozer/**/*.txt
           if-no-files-found: ignore
           retention-days: 7
+          include-hidden-files: true
