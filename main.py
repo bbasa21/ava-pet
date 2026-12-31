@@ -1937,7 +1937,7 @@ class AvaPetApp(App):
             size=(dp(210), dp(60)),
             pos_hint={
                 "center_x": 0.5,
-                "center_y": 0.56,
+                "center_y": 0.68,
             },
             background_normal="",
             background_down="",
@@ -1969,7 +1969,7 @@ class AvaPetApp(App):
             size=(dp(210), dp(60)),
             pos_hint={
                 "center_x": 0.5,
-                "center_y": 0.40,
+                "center_y": 0.52,
             },
             background_normal="",
             background_down="",
@@ -2000,7 +2000,7 @@ class AvaPetApp(App):
             font_size=dp(13),
             size_hint=(None, None),
             size=(dp(210), dp(52)),
-            pos_hint={"center_x": 0.5, "center_y": 0.24},
+            pos_hint={"center_x": 0.5, "center_y": 0.20},
             background_normal="",
             background_down="",
             background_color=(0.30, 0.10, 0.52, 0.95),
@@ -2015,7 +2015,7 @@ class AvaPetApp(App):
             color=(0.82, 0.78, 1, 1),
             size_hint=(1, None),
             height=dp(28),
-            pos_hint={"center_x": 0.5, "center_y": 0.12},
+            pos_hint={"center_x": 0.5, "center_y": 0.08},
         )
         self.home_page.add_widget(self.home_update_status)
 
