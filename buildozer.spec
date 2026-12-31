@@ -36,8 +36,8 @@ android.minapi = 29
 android.ndk_api = 29
 
 android.accept_sdk_license = True
-# Always refresh Android SDK packages; prevents missing build-tools/aidl in CI.
-android.skip_update = False
+# CI installs a pinned SDK/build-tools set before Buildozer runs.
+android.skip_update = True
 
 # Current Android phone architecture
 android.archs = arm64-v8a
