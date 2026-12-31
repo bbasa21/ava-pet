@@ -18,6 +18,7 @@ from kivy.graphics import Color, RoundedRectangle
 
 
 CHAT_URL = "https://api.gapgpt.app/v1/chat/completions"
+CHAT_HISTORY_LIMIT = 20
 
 
 class ChatBubble(BoxLayout):
@@ -71,7 +72,7 @@ def install_ava_chat(app_class, font_name="Orbitron"):
             font_size=dp(16),
             size_hint=(None, None),
             size=(dp(210), dp(54)),
-            pos_hint={"center_x": 0.5, "center_y": 0.73},
+            pos_hint={"center_x": 0.5, "center_y": 0.36},
             background_normal="",
             background_down="",
             background_color=(0.08, 0.55, 0.78, 1),
@@ -269,6 +270,7 @@ def install_ava_chat(app_class, font_name="Orbitron"):
         self.chat_page.disabled = True
         self.chat_history = []
         self.chat_busy = False
+        self.chat_request_id = 0
         self.chat_add_message(
             "assistant",
             "Hey! I'm AVA. ✨\nI'm here. What would you like to talk about?"
@@ -295,9 +297,9 @@ def install_ava_chat(app_class, font_name="Orbitron"):
         bubble.size_hint_x = 0.82
         if role == "assistant":
             row.add_widget(bubble)
-            row.add_widget(WidgetSpacer())
+            row.add_widget(WidgetSpacer(size_hint_x=0.18))
         else:
-            row.add_widget(WidgetSpacer())
+            row.add_widget(WidgetSpacer(size_hint_x=0.18))
             row.add_widget(bubble)
         bubble.bind(minimum_height=lambda inst, value: setattr(row, "height", value + dp(3)))
         self.chat_messages.add_widget(row)
@@ -324,6 +326,13 @@ def install_ava_chat(app_class, font_name="Orbitron"):
         self.add_log("AVA CHAT PAGE OPENED")
 
     def chat_clear(self, *_):
+        # Invalidate any in-flight response so it cannot leak into the new chat.
+        self.chat_request_id += 1
+        self.chat_busy = False
+        self.chat_send_button.disabled = False
+        self.chat_send_button.text = "SEND  ➤"
+        self.chat_state_label.text = "● READY"
+        self.chat_connection_label.text = "● CHAT READY"
         self.chat_history = []
         self.chat_messages.clear_widgets()
         self.chat_add_message(
@@ -351,6 +360,9 @@ def install_ava_chat(app_class, font_name="Orbitron"):
         self.chat_input.text = ""
         self.chat_add_message("user", question)
         self.chat_history.append({"role": "user", "content": question})
+        self.chat_history = self.chat_history[-CHAT_HISTORY_LIMIT:]
+        self.chat_request_id += 1
+        request_id = self.chat_request_id
         self.chat_busy = True
         self.chat_send_button.disabled = True
         self.chat_state_label.text = "◌ THINKING..."
@@ -358,12 +370,12 @@ def install_ava_chat(app_class, font_name="Orbitron"):
         self.chat_send_button.text = "..."
         thread = threading.Thread(
             target=self._chat_request_worker,
-            args=(api_key, list(self.chat_history)),
+            args=(api_key, list(self.chat_history), request_id),
             daemon=True,
         )
         thread.start()
 
-    def _chat_request_worker(self, api_key, history):
+    def _chat_request_worker(self, api_key, history, request_id):
         try:
             payload = {
                 "model": "gpt-4o",
@@ -399,25 +411,28 @@ def install_ava_chat(app_class, font_name="Orbitron"):
             if not answer:
                 raise RuntimeError("GapGPT returned an empty response.")
             Clock.schedule_once(
-                lambda *_: self._chat_request_finished(answer),
+                lambda *_: self._chat_request_finished(answer, request_id),
                 0,
             )
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace").strip()
             error = f"GapGPT HTTP {exc.code}: {detail[:180]}"
             Clock.schedule_once(
-                lambda *_: self._chat_request_failed(error),
+                lambda *_: self._chat_request_failed(error, request_id),
                 0,
             )
         except Exception as exc:
             error = f"Connection error: {exc}"
             Clock.schedule_once(
-                lambda *_: self._chat_request_failed(error),
+                lambda *_: self._chat_request_failed(error, request_id),
                 0,
             )
 
-    def _chat_request_finished(self, answer):
+    def _chat_request_finished(self, answer, request_id):
+        if request_id != self.chat_request_id:
+            return
         self.chat_history.append({"role": "assistant", "content": answer})
+        self.chat_history = self.chat_history[-CHAT_HISTORY_LIMIT:]
         self.chat_add_message("assistant", answer)
         self.chat_busy = False
         self.chat_send_button.disabled = False
@@ -426,7 +441,9 @@ def install_ava_chat(app_class, font_name="Orbitron"):
         self.chat_connection_label.text = "● AVA ONLINE"
         self.add_log("AVA CHAT RESPONSE RECEIVED")
 
-    def _chat_request_failed(self, error):
+    def _chat_request_failed(self, error, request_id):
+        if request_id != self.chat_request_id:
+            return
         self.chat_add_message("assistant", "I couldn't reach my AI service.\n" + error)
         if self.chat_history and self.chat_history[-1].get("role") == "user":
             self.chat_history.pop()
@@ -470,4 +487,5 @@ def install_ava_chat(app_class, font_name="Orbitron"):
 
 class WidgetSpacer(BoxLayout):
     def __init__(self, **kwargs):
-        super().__init__(size_hint_x=1, **kwargs)
+        kwargs.setdefault("size_hint_x", 1)
+        super().__init__(**kwargs)
