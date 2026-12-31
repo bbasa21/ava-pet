@@ -1,0 +1,56 @@
+name: Integrate AVA Chat UI
+
+on:
+  push:
+    branches: [feature/ava-chat-ui]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v5
+        with:
+          ref: feature/ava-chat-ui
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Integrate chat screen into app entry point
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("main.py")
+          source = path.read_text(encoding="utf-8")
+
+          import_anchor = "from ava_tictactoe import install_tictactoe\\n"
+          import_line = "from ava_chat import install_ava_chat\\n"
+          if import_line not in source:
+              if import_anchor not in source:
+                  raise SystemExit("Could not find AVA PET integration import anchor")
+              source = source.replace(import_anchor, import_anchor + import_line, 1)
+
+          install_anchor = "    install_tictactoe(AvaPetApp, FONT_NAME)\\n"
+          install_line = "    install_ava_chat(AvaPetApp, FONT_NAME)\\n"
+          if install_line not in source:
+              if install_anchor not in source:
+                  raise SystemExit("Could not find AVA PET integration call anchor")
+              source = source.replace(install_anchor, install_anchor + install_line, 1)
+
+          path.write_text(source, encoding="utf-8")
+          PY
+
+          python3 -m py_compile main.py ava_chat.py ava_games.py ava_tictactoe.py snake_ladder.py
+
+          if ! git diff --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add main.py
+            git commit -m 'Integrate AVA Chat UI'
+            git push origin feature/ava-chat-ui
+          fi
