@@ -149,6 +149,8 @@ jobs:
               set -o pipefail
               "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;35.0.0" "platforms;android-31"
               chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.buildozer /home/user/.android
+              mkdir -p /home/user/.cache
+              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.venv /home/user/.cache
 
               AIDL="$SDK_ROOT/build-tools/35.0.0/aidl"
               test -x "$AIDL"
