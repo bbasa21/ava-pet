@@ -120,8 +120,8 @@ jobs:
                 useradd --uid "$BUILD_UID" --gid "$BUILD_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
               fi
               export HOME=/home/user
-              mkdir -p /home/user/.buildozer /home/user/.android /home/user/.kivy
-              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.buildozer /home/user/.android /home/user/.kivy
+              mkdir -p /home/user/.buildozer /home/user/.android /home/user/.kivy /home/user/.gradle
+              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.buildozer /home/user/.android /home/user/.kivy /home/user/.gradle
 
               # Bootstrap a deterministic Android SDK. Buildozer expects the
               # legacy tools/bin/sdkmanager path, so provide a compatibility
