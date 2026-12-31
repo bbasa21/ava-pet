@@ -146,7 +146,7 @@ jobs:
               echo "AIDL executable is present and responds as expected (exit code 1 without input)."
 
               # Run Buildozer as the same UID/GID that owns the runner's
-              # mounted workspace. This avoids both root prompts and ownership
+              # mounted workspace. This avoids root prompts and ownership
               # changes that would block later OTA metadata and Git cleanup.
               BUILD_UID="$HOST_UID"
               BUILD_GID="$HOST_GID"
