@@ -119,8 +119,9 @@ jobs:
                 USER_NAME=ava-build
                 useradd --uid "$BUILD_UID" --gid "$BUILD_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
               fi
-              mkdir -p /home/user/.buildozer
-              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.buildozer
+              export HOME=/home/user
+              mkdir -p /home/user/.buildozer /home/user/.android
+              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.buildozer /home/user/.android
 
               # Bootstrap a deterministic Android SDK. Buildozer expects the
               # legacy tools/bin/sdkmanager path, so provide a compatibility
@@ -141,12 +142,13 @@ jobs:
               test -x "$SDKMANAGER"
               chown --recursive "$BUILD_UID:$BUILD_GID" "$SDK_ROOT"
 
-              # Install SDK packages as the unprivileged build account so all
-              # later Buildozer operations can update the same SDK directories.
+              # Install the SDK as root, then hand the SDK and manager cache
+              # to the runner-mapped build user before Buildozer starts.
               set +o pipefail
-              yes | sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+              yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
               set -o pipefail
-              sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;35.0.0" "platforms;android-31"
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;35.0.0" "platforms;android-31"
+              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.buildozer /home/user/.android
 
               AIDL="$SDK_ROOT/build-tools/35.0.0/aidl"
               test -x "$AIDL"
