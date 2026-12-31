@@ -98,7 +98,8 @@ jobs:
             -e P4A_RELEASE_KEYSTORE_PASSWD \
             -e P4A_RELEASE_KEYALIAS \
             -e P4A_RELEASE_KEYALIAS_PASSWD \
-            ghcr.io/kivy/buildozer:latest bash -lc '
+            --entrypoint /bin/bash \\
+            ghcr.io/kivy/buildozer:latest -lc '
               set -euxo pipefail
 
               # Bootstrap a deterministic Android SDK. Buildozer expects the
@@ -129,7 +130,22 @@ jobs:
               test -x "$AIDL"
               "$AIDL" --version
 
-              buildozer -v android release
+              # Match the official image entrypoint's host-UID mapping so
+              # generated APKs and the persistent cache remain readable.
+              HOST_UID="$(stat -c %u /home/user/hostcwd)"
+              HOST_GID="$(stat -c %g /home/user/hostcwd)"
+              if ! getent group "$HOST_GID" >/dev/null 2>&1; then
+                groupadd --gid "$HOST_GID" hostgroup
+              fi
+              if getent passwd "$HOST_UID" >/dev/null 2>&1; then
+                USER_NAME="$(getent passwd "$HOST_UID" | cut -d: -f1)"
+              else
+                USER_NAME=user
+                useradd --uid "$HOST_UID" --gid "$HOST_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
+              fi
+              chown --recursive "$HOST_UID:$HOST_GID" /home/user
+
+              sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- /home/user/.venv/bin/buildozer -v android release
             '
 
       - name: Verify APK
