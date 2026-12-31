@@ -398,7 +398,8 @@ class AndroidBLE:
 
         try:
 
-            self.adapter.stopLeScan(                self.scan_callback
+            self.adapter.stopLeScan(
+                self.scan_callback
             )
 
         except Exception:
@@ -797,7 +798,8 @@ class AndroidBLE:
                 )
 
                 self.state_characteristic = (
-                    self.service.getCharacteristic(                        UUID.fromString(
+                    self.service.getCharacteristic(
+                        UUID.fromString(
                             STATE_UUID
                         )
                     )
@@ -1196,6 +1198,7 @@ class AndroidBLE:
                     )
                 )
             )
+
             if event_descriptor is None:
 
                 self.log(
@@ -1596,6 +1599,7 @@ class AndroidBLE:
             self.data_characteristic.setValue(
                 data.encode("utf-8")
             )
+
             Characteristic = autoclass(
                 "android.bluetooth.BluetoothGattCharacteristic"
             )
@@ -1994,7 +1998,8 @@ class AvaPetApp(App):
             text="CHECK FOR UPDATES",
             font_name=FONT_NAME,
             font_size=dp(13),
-            size_hint=(None, None),            size=(dp(210), dp(52)),
+            size_hint=(None, None),
+            size=(dp(210), dp(52)),
             pos_hint={"center_x": 0.5, "center_y": 0.24},
             background_normal="",
             background_down="",
@@ -2394,6 +2399,7 @@ class AvaPetApp(App):
         # ----------------------------------------------------
         # GAME BUTTONS
         # ----------------------------------------------------
+
         self.game_buttons = {}
 
         for game_id, title, subtitle in AVAILABLE_GAMES:
@@ -2792,7 +2798,8 @@ class AvaPetApp(App):
             self.logic_question_label
         )
 
-        # ----------------------------------------------------        # LOGIC OPTIONS
+        # ----------------------------------------------------
+        # LOGIC OPTIONS
         # ----------------------------------------------------
 
         self.logic_options_grid = GridLayout(
@@ -3192,6 +3199,7 @@ class AvaPetApp(App):
         self.add_log(
             "MY GAMES PAGE READY. BUTTONS ENABLED."
         )
+
         # Reset fallback touch lock.
         self._game_touch_lock = False
         self.root_layout.remove_widget(self.games_page)
@@ -3591,6 +3599,7 @@ class AvaPetApp(App):
             self.add_log(
                 f"GAME QUESTION PARSE ERROR: {exc}"
             )
+
             return
 
         if len(
@@ -3989,6 +3998,7 @@ class AvaPetApp(App):
                     )
 
                     return
+
                 self.show_math_question(
                     parts[1],
                     parts[2],
@@ -4388,7 +4398,8 @@ class AvaPetApp(App):
     ):
 
         if (
-            round_number            == self.game_last_result_round
+            round_number
+            == self.game_last_result_round
         ):
 
             return
@@ -4787,7 +4798,8 @@ class AvaPetApp(App):
         sent_apply = self._send_display_data("DISPLAY_APPLY")
 
         if all((sent_brightness, sent_contrast, sent_mode, sent_apply)):
-            self.display_mode_label.text = "MODE   SAVED"            self.add_log("DISPLAY SETTINGS APPLIED")
+            self.display_mode_label.text = "MODE   SAVED"
+            self.add_log("DISPLAY SETTINGS APPLIED")
         else:
             self.add_log(
                 f"DISPLAY APPLY FAILED | brightness={sent_brightness} "
@@ -5186,6 +5198,7 @@ class AvaPetApp(App):
     # ====================================================
     # AVA HOME
     # ====================================================
+
     def show_ava_home(self, *_):
 
         self.connect_button.opacity = 0
