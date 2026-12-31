@@ -88,8 +88,48 @@ jobs:
             exit 1
           fi
 
-          mkdir -p "$RUNNER_TEMP/buildozer-cache"
-          docker run --rm             --volume "$GITHUB_WORKSPACE:/home/user/hostcwd"             --volume "$RUNNER_TEMP/buildozer-cache:/home/user/.buildozer"             --volume "$RUNNER_TEMP/ava-pet-release.keystore:/home/user/ava-pet-release.keystore"             --workdir /home/user/hostcwd             -e P4A_RELEASE_KEYSTORE=/home/user/ava-pet-release.keystore             -e P4A_RELEASE_KEYSTORE_PASSWD             -e P4A_RELEASE_KEYALIAS             -e P4A_RELEASE_KEYALIAS_PASSWD             ghcr.io/kivy/buildozer:latest             android release
+          mkdir -p "$GITHUB_WORKSPACE/.buildozer"
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/home/user/hostcwd" \
+            --volume "$GITHUB_WORKSPACE/.buildozer:/home/user/.buildozer" \
+            --volume "$RUNNER_TEMP/ava-pet-release.keystore:/home/user/ava-pet-release.keystore" \
+            --workdir /home/user/hostcwd \
+            -e P4A_RELEASE_KEYSTORE=/home/user/ava-pet-release.keystore \
+            -e P4A_RELEASE_KEYSTORE_PASSWD \
+            -e P4A_RELEASE_KEYALIAS \
+            -e P4A_RELEASE_KEYALIAS_PASSWD \
+            ghcr.io/kivy/buildozer:latest bash -lc '
+              set -euxo pipefail
+
+              # Bootstrap a deterministic Android SDK. Buildozer expects the
+              # legacy tools/bin/sdkmanager path, so provide a compatibility
+              # symlink to the current command-line tools package.
+              SDK_ROOT=/home/user/.buildozer/android/platform/android-sdk
+              TOOLS_ZIP=/tmp/commandlinetools-linux-11076708_latest.zip
+              mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools/bin"
+              curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$TOOLS_ZIP"
+              mkdir -p /tmp/android-sdk-tools
+              unzip -q "$TOOLS_ZIP" -d /tmp/android-sdk-tools
+              rm -rf "$SDK_ROOT/cmdline-tools/latest"
+              mv /tmp/android-sdk-tools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+              ln -sfn "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
+
+              SDKMANAGER="$SDK_ROOT/tools/bin/sdkmanager"
+              test -x "$SDKMANAGER"
+
+              # Accept licenses and install known-good SDK packages before
+              # Buildozer inspects build-tools/aidl.
+              set +o pipefail
+              yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+              set -o pipefail
+              "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;35.0.0" "platforms;android-31"
+
+              AIDL="$SDK_ROOT/build-tools/35.0.0/aidl"
+              test -x "$AIDL"
+              "$AIDL" --version
+
+              buildozer -v android release
+            '
 
       - name: Verify APK
         run: |
