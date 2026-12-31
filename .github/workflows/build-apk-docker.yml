@@ -93,10 +93,10 @@ jobs:
 
           mkdir -p "$GITHUB_WORKSPACE/.buildozer"
           docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/home/user/hostcwd" \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
             --volume "$GITHUB_WORKSPACE/.buildozer:/home/user/.buildozer" \
             --volume "$RUNNER_TEMP/ava-pet-release.keystore:/home/user/ava-pet-release.keystore" \
-            --workdir /home/user/hostcwd \
+            --workdir /workspace \
             -e P4A_RELEASE_KEYSTORE=/home/user/ava-pet-release.keystore \
             -e P4A_RELEASE_KEYSTORE_PASSWD \
             -e P4A_RELEASE_KEYALIAS \
@@ -143,11 +143,20 @@ jobs:
               fi
               echo "AIDL executable is present and responds as expected (exit code 1 without input)."
 
-              # Run inside the isolated build container with the SDK/cache home
-              # explicitly set. The runner only needs read access to the APK.
-              export HOME=/home/user
-              export PATH="/home/user/.venv/bin:$PATH"
-              buildozer -v android release
+              # Recreate the official image entrypoint's unprivileged user
+              # using the runner UID/GID, without relying on a container path stat.
+              if ! getent group "$HOST_GID" >/dev/null 2>&1; then
+                groupadd --gid "$HOST_GID" hostgroup
+              fi
+              if getent passwd "$HOST_UID" >/dev/null 2>&1; then
+                USER_NAME="$(getent passwd "$HOST_UID" | cut -d: -f1)"
+              else
+                USER_NAME=user
+                useradd --uid "$HOST_UID" --gid "$HOST_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
+              fi
+              chown --recursive "$HOST_UID:$HOST_GID" /home/user
+
+              sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- /home/user/.venv/bin/buildozer -v android release
             '
 
       - name: Verify APK
