@@ -166,10 +166,20 @@ class AvaOTA:
             self._log(f"OTA ERROR | HTTP {exc.code} | reason={exc.reason}")
         except URLError as exc:
             friendly_error = self._friendly_network_error(exc)
+            reason = getattr(exc, "reason", exc)
+            ca_path = certifi.where()
+            try:
+                ca_exists = os.path.isfile(ca_path)
+                ca_size = os.path.getsize(ca_path) if ca_exists else 0
+            except OSError:
+                ca_exists = False
+                ca_size = 0
+            failed_url = getattr(locals().get("request"), "full_url", MANIFEST_URL)
             self._status(friendly_error)
             self._log(
-                f"OTA ERROR | network={exc!r} | "
-                f"reason_type={type(getattr(exc, 'reason', exc)).__name__}"
+                f"OTA SSL DEBUG | url={failed_url} | "
+                f"reason_type={type(reason).__name__} | reason={reason!r} | "
+                f"ca_file={ca_path} | ca_exists={ca_exists} | ca_bytes={ca_size}"
             )
         except Exception as exc:
             self._status("UPDATE FAILED — EXISTING APP WAS NOT REMOVED")
