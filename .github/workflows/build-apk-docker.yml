@@ -111,7 +111,8 @@ jobs:
               SDK_ROOT=/home/user/.buildozer/android/platform/android-sdk
               TOOLS_ZIP=/tmp/commandlinetools-linux-15859902_latest.zip
               mkdir -p "$SDK_ROOT/cmdline-tools" "$SDK_ROOT/tools/bin"
-              python3 -c "import urllib.request; urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip', '$TOOLS_ZIP')"
+              export TOOLS_ZIP
+              python3 -c "import urllib.request, os; urllib.request.urlretrieve(\"https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip\", os.environ[\"TOOLS_ZIP\"])"
               echo "4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583  $TOOLS_ZIP" | sha256sum -c -
               mkdir -p /tmp/android-sdk-tools
               unzip -q "$TOOLS_ZIP" -d /tmp/android-sdk-tools
