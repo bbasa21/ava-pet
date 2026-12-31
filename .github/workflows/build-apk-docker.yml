@@ -101,6 +101,8 @@ jobs:
             -e P4A_RELEASE_KEYSTORE_PASSWD \
             -e P4A_RELEASE_KEYALIAS \
             -e P4A_RELEASE_KEYALIAS_PASSWD \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
             --entrypoint /bin/bash \
             ghcr.io/kivy/buildozer:latest -lc '
               set -euxo pipefail
@@ -143,10 +145,11 @@ jobs:
               fi
               echo "AIDL executable is present and responds as expected (exit code 1 without input)."
 
-              # Buildozer refuses root execution. Create a stable unprivileged
-              # build account and grant it access to the mounted workspace/cache.
-              BUILD_UID=1000
-              BUILD_GID=1000
+              # Run Buildozer as the same UID/GID that owns the runner's
+              # mounted workspace. This avoids both root prompts and ownership
+              # changes that would block later OTA metadata and Git cleanup.
+              BUILD_UID="$HOST_UID"
+              BUILD_GID="$HOST_GID"
               if ! getent group "$BUILD_GID" >/dev/null 2>&1; then
                 groupadd --gid "$BUILD_GID" ava-build
               fi
@@ -156,7 +159,6 @@ jobs:
                 USER_NAME=ava-build
                 useradd --uid "$BUILD_UID" --gid "$BUILD_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
               fi
-              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user /workspace
 
               sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- /home/user/.venv/bin/buildozer -v android release
             '
