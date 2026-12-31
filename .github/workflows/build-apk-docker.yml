@@ -143,22 +143,11 @@ jobs:
               fi
               echo "AIDL executable is present and responds as expected (exit code 1 without input)."
 
-              # Match the official image entrypoint's host-UID mapping so
-              # generated APKs and the persistent cache remain readable.
-              HOST_UID="$(stat -c %u /home/user/hostcwd)"
-              HOST_GID="$(stat -c %g /home/user/hostcwd)"
-              if ! getent group "$HOST_GID" >/dev/null 2>&1; then
-                groupadd --gid "$HOST_GID" hostgroup
-              fi
-              if getent passwd "$HOST_UID" >/dev/null 2>&1; then
-                USER_NAME="$(getent passwd "$HOST_UID" | cut -d: -f1)"
-              else
-                USER_NAME=user
-                useradd --uid "$HOST_UID" --gid "$HOST_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
-              fi
-              chown --recursive "$HOST_UID:$HOST_GID" /home/user
-
-              sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- /home/user/.venv/bin/buildozer -v android release
+              # Run inside the isolated build container with the SDK/cache home
+              # explicitly set. The runner only needs read access to the APK.
+              export HOME=/home/user
+              export PATH="/home/user/.venv/bin:$PATH"
+              buildozer -v android release
             '
 
       - name: Verify APK
