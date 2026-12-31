@@ -132,7 +132,16 @@ jobs:
 
               AIDL="$SDK_ROOT/build-tools/35.0.0/aidl"
               test -x "$AIDL"
-              "$AIDL" --version
+              set +e
+              "$AIDL" >/tmp/aidl-smoke.log 2>&1
+              AIDL_STATUS=$?
+              set -e
+              if [ "$AIDL_STATUS" -ne 1 ] || ! grep -q "AIDL Compiler" /tmp/aidl-smoke.log; then
+                cat /tmp/aidl-smoke.log
+                echo "AIDL smoke test failed with exit code $AIDL_STATUS"
+                exit 1
+              fi
+              echo "AIDL executable is present and responds as expected (exit code 1 without input)."
 
               # Match the official image entrypoint's host-UID mapping so
               # generated APKs and the persistent cache remain readable.
