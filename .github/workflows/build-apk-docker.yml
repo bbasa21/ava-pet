@@ -107,6 +107,21 @@ jobs:
             ghcr.io/kivy/buildozer:latest -lc '
               set -euxo pipefail
 
+              # Create the non-root build account before touching the SDK cache.
+              BUILD_UID="$HOST_UID"
+              BUILD_GID="$HOST_GID"
+              if ! getent group "$BUILD_GID" >/dev/null 2>&1; then
+                groupadd --gid "$BUILD_GID" ava-build
+              fi
+              if getent passwd "$BUILD_UID" >/dev/null 2>&1; then
+                USER_NAME="$(getent passwd "$BUILD_UID" | cut -d: -f1)"
+              else
+                USER_NAME=ava-build
+                useradd --uid "$BUILD_UID" --gid "$BUILD_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
+              fi
+              mkdir -p /home/user/.buildozer
+              chown --recursive "$BUILD_UID:$BUILD_GID" /home/user/.buildozer
+
               # Bootstrap a deterministic Android SDK. Buildozer expects the
               # legacy tools/bin/sdkmanager path, so provide a compatibility
               # symlink to the current command-line tools package.
@@ -124,13 +139,14 @@ jobs:
 
               SDKMANAGER="$SDK_ROOT/tools/bin/sdkmanager"
               test -x "$SDKMANAGER"
+              chown --recursive "$BUILD_UID:$BUILD_GID" "$SDK_ROOT"
 
-              # Accept licenses and install known-good SDK packages before
-              # Buildozer inspects build-tools/aidl.
+              # Install SDK packages as the unprivileged build account so all
+              # later Buildozer operations can update the same SDK directories.
               set +o pipefail
-              yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+              yes | sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
               set -o pipefail
-              "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;35.0.0" "platforms;android-31"
+              sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;35.0.0" "platforms;android-31"
 
               AIDL="$SDK_ROOT/build-tools/35.0.0/aidl"
               test -x "$AIDL"
@@ -145,21 +161,7 @@ jobs:
               fi
               echo "AIDL executable is present and responds as expected (exit code 1 without input)."
 
-              # Run Buildozer as the same UID/GID that owns the runner
-              # mounted workspace. This avoids root prompts and ownership
-              # changes that would block later OTA metadata and Git cleanup.
-              BUILD_UID="$HOST_UID"
-              BUILD_GID="$HOST_GID"
-              if ! getent group "$BUILD_GID" >/dev/null 2>&1; then
-                groupadd --gid "$BUILD_GID" ava-build
-              fi
-              if getent passwd "$BUILD_UID" >/dev/null 2>&1; then
-                USER_NAME="$(getent passwd "$BUILD_UID" | cut -d: -f1)"
-              else
-                USER_NAME=ava-build
-                useradd --uid "$BUILD_UID" --gid "$BUILD_GID" --home /home/user --shell /bin/bash --no-create-home "$USER_NAME"
-              fi
-
+              # Build the signed APK as the runner-mapped unprivileged user.
               sudo --preserve-env --user "$USER_NAME" HOME=/home/user PATH="/home/user/.venv/bin:$PATH" -- /home/user/.venv/bin/buildozer -v android release
             '
 
