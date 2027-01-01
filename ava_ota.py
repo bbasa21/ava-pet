@@ -182,7 +182,11 @@ class AvaOTA:
                 f"ca_file={ca_path} | ca_exists={ca_exists} | ca_bytes={ca_size}"
             )
         except Exception as exc:
-            self._status("UPDATE FAILED — EXISTING APP WAS NOT REMOVED")
+            # OTA never uninstalls the current app; report the real failure instead.
+            detail = str(exc).replace("\r", " ").replace("\n", " ").strip()
+            if not detail:
+                detail = type(exc).__name__
+            self._status(f"UPDATE FAILED: {detail[:110]}")
             self._log(f"OTA ERROR | {type(exc).__name__}: {exc}")
         finally:
             self.busy = False
