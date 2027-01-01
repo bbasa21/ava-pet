@@ -481,6 +481,7 @@ def install_ava_chat(app_class, font_name="Orbitron"):
     app_class._chat_request_finished = _chat_request_finished
     app_class._chat_request_failed = _chat_request_failed
     app_class._sync_chat_page_bg = _sync_chat_page_bg
+    app_class._sync_widget_bg = _sync_widget_bg
     app_class.show_ava_home = show_ava_home
     app_class.show_settings = show_settings
     app_class.start_automatic_scan = start_automatic_scan
