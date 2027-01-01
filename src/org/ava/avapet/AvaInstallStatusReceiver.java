@@ -18,6 +18,12 @@ public final class AvaInstallStatusReceiver extends BroadcastReceiver {
             if (confirmation != null) {
                 confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 context.startActivity(confirmation);
+            } else {
+                Toast.makeText(
+                    context,
+                    "AVA PET update needs confirmation, but Android did not provide the confirmation screen.",
+                    Toast.LENGTH_LONG
+                ).show();
             }
             return;
         }
@@ -26,9 +32,12 @@ public final class AvaInstallStatusReceiver extends BroadcastReceiver {
             Toast.makeText(context, "AVA PET updated successfully", Toast.LENGTH_LONG).show();
         } else {
             String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            String detail = message == null || message.trim().isEmpty()
+                ? "Android installer status " + status
+                : message;
             Toast.makeText(
                 context,
-                "AVA PET update failed" + (message == null ? "" : ": " + message),
+                "AVA PET update failed (" + status + "): " + detail,
                 Toast.LENGTH_LONG
             ).show();
         }
