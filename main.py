@@ -7,6 +7,10 @@ import urllib.error
 from datetime import datetime
 from collections import deque
 
+from ava_startup_diag import log as startup_log, log_exception as startup_log_exception
+
+startup_log("MAIN.PY IMPORT PHASE: entering Kivy imports.")
+
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.text import LabelBase
@@ -1796,6 +1800,7 @@ class AvaPetApp(App):
 
     def build(self):
 
+        startup_log("AvaPetApp.build() entered.")
         self.title = "AVA PET"
 
         self.root_layout = FloatLayout()
@@ -2966,10 +2971,12 @@ class AvaPetApp(App):
         # BLE
         # ====================================================
 
+        startup_log("AvaPetApp.build(): initializing AndroidBLE.")
         self.ble = AndroidBLE(
             self.add_log
         )
 
+        startup_log("AvaPetApp.build() completed successfully.")
         return self.root_layout
 
     # ========================================================
@@ -5353,6 +5360,18 @@ class AvaPetApp(App):
 
 if __name__ == "__main__":
 
-    install_tictactoe(AvaPetApp, FONT_NAME)
-    install_ava_chat(AvaPetApp, FONT_NAME)
-    AvaPetApp().run()
+    try:
+        startup_log("MAIN ENTRY: installing Tic-Tac-Toe extension.")
+        install_tictactoe(AvaPetApp, FONT_NAME)
+        startup_log("MAIN ENTRY: Tic-Tac-Toe extension installed.")
+
+        startup_log("MAIN ENTRY: installing AVA Chat extension.")
+        install_ava_chat(AvaPetApp, FONT_NAME)
+        startup_log("MAIN ENTRY: AVA Chat extension installed.")
+
+        startup_log("MAIN ENTRY: starting Kivy App.run().")
+        AvaPetApp().run()
+        startup_log("MAIN ENTRY: App.run() returned normally.")
+    except BaseException as exc:
+        startup_log_exception("main entry / App.run", type(exc), exc, exc.__traceback__)
+        raise
