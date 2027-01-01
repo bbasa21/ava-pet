@@ -6,11 +6,11 @@ package.name = avapet
 package.domain = org.ava
 
 # IMPORTANT:
-# Keep the version number higher than every previously installed release.
-# Current installed release: 0.4 (versionCode 10294)
-# OTA release: 0.5.1 (versionCode 10296)
-version = 0.5.1
-android.numeric_version = 10296
+# Keep the version number higher than every previously published release.
+# Previous OTA release: 0.5.1 (versionCode 10296)
+# Current OTA release: 0.5.2 (versionCode 10297)
+version = 0.5.2
+android.numeric_version = 10297
 
 # Project source
 source.dir = .
